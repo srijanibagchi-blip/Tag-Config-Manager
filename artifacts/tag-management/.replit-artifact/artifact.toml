@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Tag Management Dashboard"
+version = "1.0.0"
+id = "artifacts/tag-management"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21827
+
+[services.development]
+run = "pnpm --filter @workspace/tag-management run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/tag-management", "run", "build" ]
+publicDir = "artifacts/tag-management/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21827"
+BASE_PATH = "/"

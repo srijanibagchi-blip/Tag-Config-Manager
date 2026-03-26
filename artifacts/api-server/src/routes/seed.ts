@@ -1,0 +1,103 @@
+import { Router, type IRouter } from "express";
+import { db, tagsTable, tagUsersTable, usersTable } from "@workspace/db";
+import { sql } from "drizzle-orm";
+
+const router: IRouter = Router();
+
+router.post("/seed", async (_req, res) => {
+  const existingUsers = await db.select({ count: sql<number>`count(*)` }).from(usersTable);
+  if (Number(existingUsers[0].count) === 0) {
+    const sampleUsers = [
+      { userId: "USR001", name: "Ravi Kumar", mobile: "9876543210", region: "North" },
+      { userId: "USR002", name: "Priya Sharma", mobile: "9876543211", region: "South" },
+      { userId: "USR003", name: "Amit Singh", mobile: "9876543212", region: "East" },
+      { userId: "USR004", name: "Sunita Devi", mobile: "9876543213", region: "West" },
+      { userId: "USR005", name: "Rajesh Patel", mobile: "9876543214", region: "Central" },
+      { userId: "USR006", name: "Meena Joshi", mobile: "9876543215", region: "North" },
+      { userId: "USR007", name: "Vikram Reddy", mobile: "9876543216", region: "South" },
+      { userId: "USR008", name: "Anita Rao", mobile: "9876543217", region: "East" },
+      { userId: "USR009", name: "Mohan Das", mobile: "9876543218", region: "West" },
+      { userId: "USR010", name: "Kavita Nair", mobile: "9876543219", region: "Central" },
+      { userId: "12345", name: "Suresh Babu", mobile: "9111111111", region: "North" },
+      { userId: "67890", name: "Deepa Mehta", mobile: "9222222222", region: "South" },
+      { userId: "USR011", name: "Arun Verma", mobile: "9333333333", region: "North" },
+      { userId: "USR012", name: "Pooja Gupta", mobile: "9444444444", region: "South" },
+      { userId: "USR013", name: "Sunil Mishra", mobile: "9555555555", region: "East" },
+      { userId: "USR014", name: "Rekha Pillai", mobile: "9666666666", region: "West" },
+      { userId: "USR015", name: "Kiran Shah", mobile: "9777777777", region: "Central" },
+    ];
+    await db.insert(usersTable).values(sampleUsers);
+  }
+
+  const existingTags = await db.select({ count: sql<number>`count(*)` }).from(tagsTable);
+  if (Number(existingTags[0].count) === 0) {
+    const sampleTags = await db.insert(tagsTable).values([
+      {
+        tagName: "High Value Merchant",
+        tagIdentifier: "HVM",
+        description: "Merchants with high transaction value",
+        regionConfigs: [
+          { region: "North", taskVisibility: true, taskCapping: 50 },
+          { region: "South", taskVisibility: true, taskCapping: 40 },
+        ],
+        status: "APPROVED",
+        usersCount: 0,
+        createdBy: "maker@example.com",
+      },
+      {
+        tagName: "Premium Delivery",
+        tagIdentifier: "PREM_DEL",
+        description: "Premium delivery service agents",
+        regionConfigs: [
+          { region: "North", taskVisibility: true, taskCapping: 30 },
+          { region: "East", taskVisibility: false, taskCapping: 0 },
+        ],
+        status: "PENDING_APPROVAL",
+        usersCount: 0,
+        createdBy: "maker@example.com",
+      },
+      {
+        tagName: "New Recruit",
+        tagIdentifier: "NEW_RCT",
+        description: "Newly onboarded field agents",
+        regionConfigs: [
+          { region: "West", taskVisibility: true, taskCapping: 10 },
+        ],
+        status: "DRAFT",
+        usersCount: 0,
+        createdBy: "maker@example.com",
+      },
+      {
+        tagName: "Weekend Special",
+        tagIdentifier: "WKD_SPEC",
+        description: "Agents available for weekend tasks",
+        regionConfigs: [
+          { region: "Central", taskVisibility: true, taskCapping: 25 },
+          { region: "South", taskVisibility: true, taskCapping: 20 },
+        ],
+        status: "REJECTED",
+        rejectionComment: "Insufficient region coverage. Please add North region.",
+        usersCount: 0,
+        createdBy: "maker@example.com",
+      },
+    ]).returning();
+
+    const allUsers = await db.select().from(usersTable);
+    if (allUsers.length > 0 && sampleTags.length > 0) {
+      await db.insert(tagUsersTable).values([
+        { tagId: sampleTags[0].id, userId: allUsers[0].userId, name: allUsers[0].name, mobile: allUsers[0].mobile || undefined, region: "North", status: "ACTIVE" },
+        { tagId: sampleTags[0].id, userId: allUsers[1].userId, name: allUsers[1].name, mobile: allUsers[1].mobile || undefined, region: "South", status: "ACTIVE" },
+        { tagId: sampleTags[0].id, userId: allUsers[4].userId, name: allUsers[4].name, mobile: allUsers[4].mobile || undefined, region: "North", status: "ACTIVE" },
+        { tagId: sampleTags[1].id, userId: allUsers[2].userId, name: allUsers[2].name, mobile: allUsers[2].mobile || undefined, region: "North", status: "ACTIVE" },
+        { tagId: sampleTags[1].id, userId: allUsers[5].userId, name: allUsers[5].name, mobile: allUsers[5].mobile || undefined, region: "East", status: "ACTIVE" },
+      ]);
+
+      await db.update(tagsTable).set({ usersCount: 3 }).where(sql`id = ${sampleTags[0].id}`);
+      await db.update(tagsTable).set({ usersCount: 2 }).where(sql`id = ${sampleTags[1].id}`);
+    }
+  }
+
+  res.json({ success: true, message: "Seeded successfully" });
+});
+
+export default router;

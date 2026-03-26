@@ -1,0 +1,15 @@
+packages:
+  "papaparse": "CSV parsing for bulk user upload"
+  "@types/papaparse": "TypeScript definitions for papaparse"
+  "framer-motion": "Animations for side drawer and modals"
+  "date-fns": "Date formatting for tables and logs"
+
+images:
+  - path: "artifacts/tag-management/public/images/logo.png"
+    description: "Minimalist geometric logo mark in teal and navy blue, suitable for an enterprise logistics platform, transparent background"
+    aspect_ratio: "1:1"
+
+notes:
+  - Using existing Orval generated hooks from @workspace/api-client-react
+  - Creating a custom wrapper hook to handle TanStack Query invalidations on success
+  - CSV parsing happens client-side before sending to the bulk validation endpoint

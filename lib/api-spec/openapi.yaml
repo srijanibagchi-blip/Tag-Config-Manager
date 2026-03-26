@@ -1,22 +1,25 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Tag Management API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: tags
+    description: Tag management
+  - name: users
+    description: User management
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +27,313 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /tags:
+    get:
+      operationId: listTags
+      tags: [tags]
+      summary: List all tags
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: region
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: List of tags
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TagListResponse"
+    post:
+      operationId: createTag
+      tags: [tags]
+      summary: Create a new tag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTagRequest"
+      responses:
+        "201":
+          description: Tag created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tags/{tagId}:
+    get:
+      operationId: getTag
+      tags: [tags]
+      summary: Get a tag by ID
+      parameters:
+        - name: tagId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Tag details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateTag
+      tags: [tags]
+      summary: Update a tag
+      parameters:
+        - name: tagId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTagRequest"
+      responses:
+        "200":
+          description: Tag updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+    delete:
+      operationId: deleteTag
+      tags: [tags]
+      summary: Delete a tag
+      parameters:
+        - name: tagId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Tag deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /tags/{tagId}/approve:
+    post:
+      operationId: approveTag
+      tags: [tags]
+      summary: Approve a pending tag
+      parameters:
+        - name: tagId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Tag approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+
+  /tags/{tagId}/reject:
+    post:
+      operationId: rejectTag
+      tags: [tags]
+      summary: Reject a pending tag
+      parameters:
+        - name: tagId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectTagRequest"
+      responses:
+        "200":
+          description: Tag rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+
+  /tags/{tagId}/users:
+    get:
+      operationId: getTagUsers
+      tags: [tags]
+      summary: Get users mapped to a tag
+      parameters:
+        - name: tagId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Tag users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TagUserListResponse"
+    post:
+      operationId: addTagUsers
+      tags: [tags]
+      summary: Add users to a tag manually
+      parameters:
+        - name: tagId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddTagUsersRequest"
+      responses:
+        "200":
+          description: Users added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /tags/{tagId}/users/bulk:
+    post:
+      operationId: bulkUploadTagUsers
+      tags: [tags]
+      summary: Validate and upload users from CSV/Excel
+      parameters:
+        - name: tagId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkUploadRequest"
+      responses:
+        "200":
+          description: Upload result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkUploadResponse"
+
+  /tags/{tagId}/users/remove:
+    post:
+      operationId: removeTagUsers
+      tags: [tags]
+      summary: Remove users from a tag
+      parameters:
+        - name: tagId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RemoveTagUsersRequest"
+      responses:
+        "200":
+          description: Users removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /users/search:
+    get:
+      operationId: searchUsers
+      tags: [users]
+      summary: Search users by name, mobile, or ID
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: region
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Matching users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSearchResponse"
+
+  /pending-approvals:
+    get:
+      operationId: listPendingApprovals
+      tags: [tags]
+      summary: List tags pending approval
+      responses:
+        "200":
+          description: Pending tags
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TagListResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +344,292 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+        - error
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+
+    RegionConfig:
+      type: object
+      properties:
+        region:
+          type: string
+        taskVisibility:
+          type: boolean
+        taskCapping:
+          type: integer
+      required:
+        - region
+        - taskVisibility
+        - taskCapping
+
+    Tag:
+      type: object
+      properties:
+        id:
+          type: integer
+        tagName:
+          type: string
+        tagIdentifier:
+          type: string
+        description:
+          type: string
+        regionConfigs:
+          type: array
+          items:
+            $ref: "#/components/schemas/RegionConfig"
+        usersCount:
+          type: integer
+        status:
+          type: string
+          enum: [DRAFT, PENDING_APPROVAL, APPROVED, REJECTED]
+        rejectionComment:
+          type: string
+        createdBy:
+          type: string
+        updatedBy:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - tagName
+        - tagIdentifier
+        - regionConfigs
+        - usersCount
+        - status
+        - createdAt
+        - updatedAt
+
+    TagListResponse:
+      type: object
+      properties:
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - tags
+        - total
+        - page
+        - limit
+
+    CreateTagRequest:
+      type: object
+      properties:
+        tagName:
+          type: string
+        tagIdentifier:
+          type: string
+        description:
+          type: string
+        regionConfigs:
+          type: array
+          items:
+            $ref: "#/components/schemas/RegionConfig"
+        submitForApproval:
+          type: boolean
+      required:
+        - tagName
+        - tagIdentifier
+        - regionConfigs
+
+    UpdateTagRequest:
+      type: object
+      properties:
+        tagName:
+          type: string
+        tagIdentifier:
+          type: string
+        description:
+          type: string
+        regionConfigs:
+          type: array
+          items:
+            $ref: "#/components/schemas/RegionConfig"
+        submitForApproval:
+          type: boolean
+
+    RejectTagRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+      required:
+        - comment
+
+    TagUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        name:
+          type: string
+        mobile:
+          type: string
+        region:
+          type: string
+        status:
+          type: string
+        addedAt:
+          type: string
+        addedBy:
+          type: string
+      required:
+        - id
+        - userId
+        - name
+        - region
+        - status
+        - addedAt
+
+    TagUserListResponse:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/TagUser"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - users
+        - total
+        - page
+        - limit
+
+    AddTagUsersRequest:
+      type: object
+      properties:
+        userIds:
+          type: array
+          items:
+            type: string
+        region:
+          type: string
+      required:
+        - userIds
+        - region
+
+    BulkUploadRow:
+      type: object
+      properties:
+        userId:
+          type: string
+        region:
+          type: string
+      required:
+        - userId
+        - region
+
+    BulkUploadRequest:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/BulkUploadRow"
+      required:
+        - rows
+
+    BulkUploadError:
+      type: object
+      properties:
+        row:
+          type: integer
+        userId:
+          type: string
+        region:
+          type: string
+        reason:
+          type: string
+      required:
+        - row
+        - reason
+
+    BulkUploadResponse:
+      type: object
+      properties:
+        totalRecords:
+          type: integer
+        validRecords:
+          type: integer
+        failedRecords:
+          type: integer
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/BulkUploadError"
+        confirmed:
+          type: boolean
+      required:
+        - totalRecords
+        - validRecords
+        - failedRecords
+        - errors
+        - confirmed
+
+    RemoveTagUsersRequest:
+      type: object
+      properties:
+        userIds:
+          type: array
+          items:
+            type: string
+      required:
+        - userIds
+
+    User:
+      type: object
+      properties:
+        userId:
+          type: string
+        name:
+          type: string
+        mobile:
+          type: string
+        region:
+          type: string
+      required:
+        - userId
+        - name
+        - region
+
+    UserSearchResponse:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+      required:
+        - users
