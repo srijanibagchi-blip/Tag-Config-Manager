@@ -38,8 +38,13 @@ export const ListTagsResponse = zod.object({
       regionConfigs: zod.array(
         zod.object({
           region: zod.string(),
-          taskVisibility: zod.boolean(),
-          taskCapping: zod.number(),
+          tasks: zod.array(
+            zod.object({
+              taskType: zod.string(),
+              visibility: zod.boolean(),
+              capping: zod.number(),
+            }),
+          ),
         }),
       ),
       usersCount: zod.number(),
@@ -66,8 +71,13 @@ export const CreateTagBody = zod.object({
   regionConfigs: zod.array(
     zod.object({
       region: zod.string(),
-      taskVisibility: zod.boolean(),
-      taskCapping: zod.number(),
+      tasks: zod.array(
+        zod.object({
+          taskType: zod.string(),
+          visibility: zod.boolean(),
+          capping: zod.number(),
+        }),
+      ),
     }),
   ),
   submitForApproval: zod.boolean().optional(),
@@ -88,8 +98,13 @@ export const GetTagResponse = zod.object({
   regionConfigs: zod.array(
     zod.object({
       region: zod.string(),
-      taskVisibility: zod.boolean(),
-      taskCapping: zod.number(),
+      tasks: zod.array(
+        zod.object({
+          taskType: zod.string(),
+          visibility: zod.boolean(),
+          capping: zod.number(),
+        }),
+      ),
     }),
   ),
   usersCount: zod.number(),
@@ -116,8 +131,13 @@ export const UpdateTagBody = zod.object({
     .array(
       zod.object({
         region: zod.string(),
-        taskVisibility: zod.boolean(),
-        taskCapping: zod.number(),
+        tasks: zod.array(
+          zod.object({
+            taskType: zod.string(),
+            visibility: zod.boolean(),
+            capping: zod.number(),
+          }),
+        ),
       }),
     )
     .optional(),
@@ -132,8 +152,13 @@ export const UpdateTagResponse = zod.object({
   regionConfigs: zod.array(
     zod.object({
       region: zod.string(),
-      taskVisibility: zod.boolean(),
-      taskCapping: zod.number(),
+      tasks: zod.array(
+        zod.object({
+          taskType: zod.string(),
+          visibility: zod.boolean(),
+          capping: zod.number(),
+        }),
+      ),
     }),
   ),
   usersCount: zod.number(),
@@ -172,8 +197,13 @@ export const ApproveTagResponse = zod.object({
   regionConfigs: zod.array(
     zod.object({
       region: zod.string(),
-      taskVisibility: zod.boolean(),
-      taskCapping: zod.number(),
+      tasks: zod.array(
+        zod.object({
+          taskType: zod.string(),
+          visibility: zod.boolean(),
+          capping: zod.number(),
+        }),
+      ),
     }),
   ),
   usersCount: zod.number(),
@@ -204,8 +234,13 @@ export const RejectTagResponse = zod.object({
   regionConfigs: zod.array(
     zod.object({
       region: zod.string(),
-      taskVisibility: zod.boolean(),
-      taskCapping: zod.number(),
+      tasks: zod.array(
+        zod.object({
+          taskType: zod.string(),
+          visibility: zod.boolean(),
+          capping: zod.number(),
+        }),
+      ),
     }),
   ),
   usersCount: zod.number(),
@@ -346,8 +381,13 @@ export const ListPendingApprovalsResponse = zod.object({
       regionConfigs: zod.array(
         zod.object({
           region: zod.string(),
-          taskVisibility: zod.boolean(),
-          taskCapping: zod.number(),
+          tasks: zod.array(
+            zod.object({
+              taskType: zod.string(),
+              visibility: zod.boolean(),
+              capping: zod.number(),
+            }),
+          ),
         }),
       ),
       usersCount: zod.number(),

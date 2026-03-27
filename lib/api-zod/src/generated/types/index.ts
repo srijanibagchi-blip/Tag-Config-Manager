@@ -26,6 +26,7 @@ export * from "./tagListResponse";
 export * from "./tagStatus";
 export * from "./tagUser";
 export * from "./tagUserListResponse";
+export * from "./taskConfig";
 export * from "./updateTagRequest";
 export * from "./user";
 export * from "./userSearchResponse";

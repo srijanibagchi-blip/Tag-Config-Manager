@@ -5,9 +5,9 @@
  * Tag Management API
  * OpenAPI spec version: 0.1.0
  */
+import type { TaskConfig } from "./taskConfig";
 
 export interface RegionConfig {
   region: string;
-  taskVisibility: boolean;
-  taskCapping: number;
+  tasks: TaskConfig[];
 }

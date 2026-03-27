@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { X, Plus, Trash2, ShieldCheck, Building2 } from "lucide-react";
+import { X, Plus, Trash2, ShieldCheck, Building2, ChevronDown, ChevronRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { useTagsManager } from "@/hooks/use-tags-manager";
 import { CSVUploader } from "./csv-uploader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { Tag, RegionConfig } from "@workspace/api-client-react";
+import type { Tag, RegionConfig, TaskConfig } from "@workspace/api-client-react";
 
 interface TagDrawerProps {
   isOpen: boolean;
@@ -19,17 +19,189 @@ interface TagDrawerProps {
 
 const REGIONS = ["North", "South", "East", "West", "Central"];
 
+const TASK_TYPES: { key: string; label: string }[] = [
+  { key: "recovery", label: "Recovery" },
+  { key: "club", label: "Club" },
+  { key: "revisit", label: "Revisit" },
+  { key: "loan", label: "Loan" },
+  { key: "swipe", label: "Swipe" },
+  { key: "speaker", label: "Speaker" },
+  { key: "merchantKyc", label: "Merchant KYC" },
+  { key: "goldLoan", label: "Gold Loan" },
+  { key: "replaceQr", label: "Replace QR" },
+  { key: "interestAccount", label: "Interest Account" },
+  { key: "speakerReplacement", label: "Speaker Replacement" },
+  { key: "diyOnboarding", label: "DIY Onboarding" },
+  { key: "retentionRevisit", label: "Retention Revisit" },
+  { key: "speakerReturn", label: "Speaker Return" },
+  { key: "bharatswipeReturn", label: "BharatSwipe Return" },
+  { key: "bharatpeOneReturn", label: "BharatPe One Return" },
+  { key: "documentCollection", label: "Document Collection" },
+  { key: "cpv", label: "CPV" },
+  { key: "beatVisit", label: "Beat Visit" },
+];
+
+function defaultTasks(): TaskConfig[] {
+  return TASK_TYPES.map((t) => ({ taskType: t.key, visibility: true, capping: 50 }));
+}
+
+function ensureTasksComplete(tasks: TaskConfig[] | undefined): TaskConfig[] {
+  const existing = new Map((tasks || []).map((t) => [t.taskType, t]));
+  return TASK_TYPES.map((t) => existing.get(t.key) || { taskType: t.key, visibility: true, capping: 50 });
+}
+
+function RegionCard({
+  config,
+  index,
+  onUpdate,
+  onRemove,
+}: {
+  config: RegionConfig;
+  index: number;
+  onUpdate: (index: number, updated: RegionConfig) => void;
+  onRemove: (index: number) => void;
+}) {
+  const [expanded, setExpanded] = useState(index === 0);
+  const tasks = ensureTasksComplete(config.tasks);
+
+  const handleTaskChange = (taskType: string, field: "visibility" | "capping", value: boolean | number) => {
+    const newTasks = tasks.map((t) =>
+      t.taskType === taskType ? { ...t, [field]: value } : t
+    );
+    onUpdate(index, { ...config, tasks: newTasks });
+  };
+
+  const handleRegionChange = (region: string) => {
+    onUpdate(index, { ...config, region });
+  };
+
+  const visibleCount = tasks.filter((t) => t.visibility).length;
+
+  return (
+    <div className="border border-border rounded-lg bg-card shadow-sm overflow-hidden">
+      {/* Region Card Header */}
+      <div
+        className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-muted/40 transition-colors select-none"
+        onClick={() => setExpanded((v) => !v)}
+      >
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            className="text-muted-foreground"
+            onClick={(e) => { e.stopPropagation(); setExpanded((v) => !v); }}
+          >
+            {expanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          </button>
+          <select
+            value={config.region}
+            onChange={(e) => { e.stopPropagation(); handleRegionChange(e.target.value); }}
+            onClick={(e) => e.stopPropagation()}
+            className="text-sm font-semibold bg-transparent border-none outline-none cursor-pointer text-foreground"
+          >
+            <option value="All Regions">All Regions</option>
+            {REGIONS.map((r) => (
+              <option key={r} value={r}>{r}</option>
+            ))}
+          </select>
+          <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+            {visibleCount}/{tasks.length} tasks visible
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onRemove(index); }}
+          className="text-muted-foreground hover:text-destructive transition-colors p-1 rounded"
+          title="Remove region"
+        >
+          <Trash2 className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Task Configuration Table */}
+      {expanded && (
+        <div className="border-t border-border">
+          {/* Table Header */}
+          <div className="grid grid-cols-12 gap-2 px-4 py-2 bg-muted/50 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <div className="col-span-5">Task</div>
+            <div className="col-span-4 text-center">Visibility</div>
+            <div className="col-span-3 text-center">Capping</div>
+          </div>
+
+          {/* Task Rows */}
+          <div className="divide-y divide-border/60">
+            {tasks.map((task) => {
+              const taskMeta = TASK_TYPES.find((t) => t.key === task.taskType);
+              return (
+                <div
+                  key={task.taskType}
+                  className="grid grid-cols-12 gap-2 px-4 py-2.5 items-center hover:bg-muted/20 transition-colors"
+                >
+                  <div className="col-span-5">
+                    <span className="text-sm font-medium text-foreground">{taskMeta?.label || task.taskType}</span>
+                    <span className="text-xs text-muted-foreground ml-1.5 font-mono">{task.taskType}</span>
+                  </div>
+                  <div className="col-span-4 flex items-center justify-center gap-2">
+                    <Switch
+                      checked={task.visibility}
+                      onCheckedChange={(checked) => handleTaskChange(task.taskType, "visibility", checked)}
+                    />
+                    <span className={`text-xs font-semibold w-6 ${task.visibility ? "text-emerald-600" : "text-muted-foreground"}`}>
+                      {task.visibility ? "ON" : "OFF"}
+                    </span>
+                  </div>
+                  <div className="col-span-3 flex justify-center">
+                    <Input
+                      type="number"
+                      min="0"
+                      max="9999"
+                      value={task.capping}
+                      onChange={(e) => handleTaskChange(task.taskType, "capping", parseInt(e.target.value) || 0)}
+                      disabled={!task.visibility}
+                      className="h-7 text-sm text-center w-20 focus-visible:ring-primary disabled:opacity-40"
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Quick Actions */}
+          <div className="flex gap-3 px-4 py-2 bg-muted/30 border-t border-border/60">
+            <button
+              type="button"
+              className="text-xs text-primary hover:underline"
+              onClick={() => {
+                const newTasks = tasks.map((t) => ({ ...t, visibility: true }));
+                onUpdate(index, { ...config, tasks: newTasks });
+              }}
+            >
+              Enable All
+            </button>
+            <button
+              type="button"
+              className="text-xs text-muted-foreground hover:underline"
+              onClick={() => {
+                const newTasks = tasks.map((t) => ({ ...t, visibility: false }));
+                onUpdate(index, { ...config, tasks: newTasks });
+              }}
+            >
+              Disable All
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function TagDrawer({ isOpen, onClose, tag }: TagDrawerProps) {
   const isEditing = !!tag;
   const { createTag, updateTag, addUsers } = useTagsManager();
-  
-  // Form State
+
   const [tagName, setTagName] = useState("");
   const [tagIdentifier, setTagIdentifier] = useState("");
   const [description, setDescription] = useState("");
   const [regionConfigs, setRegionConfigs] = useState<RegionConfig[]>([]);
-  
-  // Users state (for manual add during create)
   const [manualUserIds, setManualUserIds] = useState("");
   const [manualRegion, setManualRegion] = useState(REGIONS[0]);
 
@@ -39,66 +211,56 @@ export function TagDrawer({ isOpen, onClose, tag }: TagDrawerProps) {
         setTagName(tag.tagName);
         setTagIdentifier(tag.tagIdentifier);
         setDescription(tag.description || "");
-        setRegionConfigs(tag.regionConfigs || []);
+        const configs = (tag.regionConfigs || []) as RegionConfig[];
+        setRegionConfigs(configs.map((c) => ({ ...c, tasks: ensureTasksComplete(c.tasks) })));
       } else {
         setTagName("");
         setTagIdentifier("");
         setDescription("");
-        setRegionConfigs([{ region: "All Regions", taskVisibility: true, taskCapping: 100 }]);
+        setRegionConfigs([{ region: "North", tasks: defaultTasks() }]);
         setManualUserIds("");
       }
     }
   }, [isOpen, tag]);
 
   const handleAddRegion = () => {
-    const available = REGIONS.find(r => !regionConfigs.some(rc => rc.region === r));
+    const available = REGIONS.find((r) => !regionConfigs.some((rc) => rc.region === r));
     if (available) {
-      setRegionConfigs([...regionConfigs, { region: available, taskVisibility: true, taskCapping: 50 }]);
+      setRegionConfigs([...regionConfigs, { region: available, tasks: defaultTasks() }]);
+    } else {
+      setRegionConfigs([...regionConfigs, { region: "North", tasks: defaultTasks() }]);
     }
   };
 
-  const handleUpdateRegion = (index: number, field: keyof RegionConfig, value: any) => {
+  const handleUpdateRegion = (index: number, updated: RegionConfig) => {
     const newConfigs = [...regionConfigs];
-    newConfigs[index] = { ...newConfigs[index], [field]: value };
+    newConfigs[index] = updated;
     setRegionConfigs(newConfigs);
   };
 
   const handleRemoveRegion = (index: number) => {
-    const newConfigs = [...regionConfigs];
-    newConfigs.splice(index, 1);
-    setRegionConfigs(newConfigs);
+    setRegionConfigs(regionConfigs.filter((_, i) => i !== index));
   };
 
   const handleSubmit = async (submitForApproval: boolean) => {
     if (!tagName || !tagIdentifier || regionConfigs.length === 0) return;
-
-    const payload = {
-      tagName,
-      tagIdentifier,
-      description,
-      regionConfigs,
-      submitForApproval
-    };
+    const payload = { tagName, tagIdentifier, description, regionConfigs, submitForApproval };
 
     if (isEditing) {
-      updateTag.mutate(
-        { tagId: tag.id, data: payload },
-        { onSuccess: onClose }
-      );
+      updateTag.mutate({ tagId: tag.id, data: payload }, { onSuccess: onClose });
     } else {
       createTag.mutate(
         { data: payload },
-        { 
+        {
           onSuccess: (newTag) => {
-            // Process manual users if provided
             if (manualUserIds.trim()) {
-              const userIds = manualUserIds.split(",").map(id => id.trim()).filter(id => id);
+              const userIds = manualUserIds.split(",").map((id) => id.trim()).filter(Boolean);
               if (userIds.length > 0) {
                 addUsers.mutate({ tagId: newTag.id, data: { userIds, region: manualRegion } });
               }
             }
             onClose();
-          } 
+          },
         }
       );
     }
@@ -116,202 +278,155 @@ export function TagDrawer({ isOpen, onClose, tag }: TagDrawerProps) {
             className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40"
           />
           <motion.div
-            initial={{ x: "100%", boxShadow: "-20px 0 25px -5px rgba(0, 0, 0, 0)" }}
-            animate={{ x: 0, boxShadow: "-20px 0 25px -5px rgba(0, 0, 0, 0.1)" }}
-            exit={{ x: "100%", boxShadow: "-20px 0 25px -5px rgba(0, 0, 0, 0)" }}
-            transition={{ type: "spring", damping: 25, stiffness: 20 }}
-            className="fixed inset-y-0 right-0 w-full md:w-[600px] lg:w-[700px] bg-card z-50 flex flex-col border-l border-border"
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
+            transition={{ type: "spring", damping: 25, stiffness: 200 }}
+            className="fixed inset-y-0 right-0 w-full md:w-[720px] lg:w-[800px] bg-card z-50 flex flex-col border-l border-border shadow-2xl"
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-6 border-b border-border bg-muted/30">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-muted/30 shrink-0">
               <div>
-                <h2 className="text-xl font-display font-bold text-foreground">
+                <h2 className="text-lg font-bold text-foreground">
                   {isEditing ? "Edit Tag Configuration" : "Create New Tag"}
                 </h2>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Define tag details and geographic constraints
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Configure tag details, task visibility and capping per region
                 </p>
               </div>
-              <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full hover:bg-black/5">
+              <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full">
                 <X className="w-5 h-5" />
               </Button>
             </div>
 
-            {/* Content Area */}
+            {/* Content */}
             <div className="flex-1 overflow-y-auto p-6 space-y-8">
-              
-              {/* Basic Details */}
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 mb-4 text-primary font-medium border-b pb-2">
-                  <ShieldCheck className="w-5 h-5" />
-                  <h3>Basic Information</h3>
+
+              {/* Basic Info */}
+              <section className="space-y-4">
+                <div className="flex items-center gap-2 pb-2 border-b border-border text-primary font-semibold text-sm">
+                  <ShieldCheck className="w-4 h-4" />
+                  Basic Information
                 </div>
-                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <Label htmlFor="tagName">Tag Name <span className="text-destructive">*</span></Label>
-                    <Input 
-                      id="tagName" 
-                      value={tagName} 
-                      onChange={(e) => setTagName(e.target.value)} 
+                    <Input
+                      id="tagName"
+                      value={tagName}
+                      onChange={(e) => setTagName(e.target.value)}
                       placeholder="e.g. High Value Merchant"
-                      className="focus-visible:ring-primary"
                     />
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <Label htmlFor="tagIdentifier">Unique Identifier <span className="text-destructive">*</span></Label>
-                    <Input 
-                      id="tagIdentifier" 
-                      value={tagIdentifier} 
-                      onChange={(e) => setTagIdentifier(e.target.value)} 
+                    <Input
+                      id="tagIdentifier"
+                      value={tagIdentifier}
+                      onChange={(e) => setTagIdentifier(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ""))}
                       placeholder="e.g. HVM_2024"
                       disabled={isEditing}
-                      className="focus-visible:ring-primary font-mono text-sm bg-muted/50"
+                      className="font-mono text-sm"
                     />
                   </div>
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <Label htmlFor="description">Description</Label>
-                  <Textarea 
-                    id="description" 
-                    value={description} 
-                    onChange={(e) => setDescription(e.target.value)} 
+                  <Textarea
+                    id="description"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
                     placeholder="Describe the purpose of this tag..."
-                    className="resize-none h-20 focus-visible:ring-primary"
+                    className="resize-none h-16"
                   />
                 </div>
-              </div>
+              </section>
 
-              {/* Region Configurations */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between mb-4 border-b pb-2">
-                  <div className="flex items-center gap-2 text-primary font-medium">
-                    <Building2 className="w-5 h-5" />
-                    <h3>Region Configurations</h3>
+              {/* Region + Task Configurations */}
+              <section className="space-y-4">
+                <div className="flex items-center justify-between pb-2 border-b border-border">
+                  <div className="flex items-center gap-2 text-primary font-semibold text-sm">
+                    <Building2 className="w-4 h-4" />
+                    Region &amp; Task Configuration
                   </div>
-                  <Button variant="outline" size="sm" onClick={handleAddRegion} className="h-8">
-                    <Plus className="w-4 h-4 mr-1" /> Add Region
+                  <Button variant="outline" size="sm" onClick={handleAddRegion} className="h-8 text-xs">
+                    <Plus className="w-3.5 h-3.5 mr-1" /> Add Region
                   </Button>
                 </div>
 
-                <div className="enterprise-section space-y-4">
-                  {regionConfigs.length === 0 && (
-                    <div className="text-center py-6 text-muted-foreground text-sm">
-                      No regions configured. Add at least one region.
-                    </div>
-                  )}
-                  
+                {regionConfigs.length === 0 && (
+                  <div className="text-center py-8 text-muted-foreground text-sm border border-dashed rounded-lg">
+                    No regions configured. Add at least one region.
+                  </div>
+                )}
+
+                <div className="space-y-3">
                   {regionConfigs.map((config, index) => (
-                    <div key={index} className="bg-card border rounded-lg p-4 shadow-sm relative group hover:shadow-md transition-shadow">
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="absolute right-2 top-2 opacity-0 group-hover:opacity-100 text-destructive hover:bg-destructive/10 transition-opacity"
-                        onClick={() => handleRemoveRegion(index)}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-
-                      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-                        <div className="md:col-span-4 space-y-1.5">
-                          <Label className="text-xs text-muted-foreground uppercase tracking-wider">Region</Label>
-                          <select 
-                            value={config.region}
-                            onChange={(e) => handleUpdateRegion(index, "region", e.target.value)}
-                            className="w-full flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                          >
-                            <option value="All Regions">All Regions</option>
-                            {REGIONS.map(r => <option key={r} value={r}>{r}</option>)}
-                          </select>
-                        </div>
-                        
-                        <div className="md:col-span-4 space-y-1.5 flex flex-col items-start md:items-center">
-                          <Label className="text-xs text-muted-foreground uppercase tracking-wider">Task Visibility</Label>
-                          <div className="flex items-center h-9">
-                            <Switch 
-                              checked={config.taskVisibility}
-                              onCheckedChange={(checked) => handleUpdateRegion(index, "taskVisibility", checked)}
-                            />
-                            <span className="ml-2 text-sm font-medium">
-                              {config.taskVisibility ? "ON" : "OFF"}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="md:col-span-4 space-y-1.5">
-                          <Label className="text-xs text-muted-foreground uppercase tracking-wider">Task Capping</Label>
-                          <Input 
-                            type="number" 
-                            min="0"
-                            value={config.taskCapping}
-                            onChange={(e) => handleUpdateRegion(index, "taskCapping", parseInt(e.target.value) || 0)}
-                            className="h-9 focus-visible:ring-primary"
-                          />
-                        </div>
-                      </div>
-                    </div>
+                    <RegionCard
+                      key={index}
+                      config={config}
+                      index={index}
+                      onUpdate={handleUpdateRegion}
+                      onRemove={handleRemoveRegion}
+                    />
                   ))}
                 </div>
-              </div>
+              </section>
 
-              {/* Assign Users Section - Simplified for Create flow */}
+              {/* User mapping (create flow only) */}
               {!isEditing && (
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2 mb-4 text-primary font-medium border-b pb-2">
-                    <ShieldCheck className="w-5 h-5" />
-                    <h3>Initial User Mapping (Optional)</h3>
+                <section className="space-y-4">
+                  <div className="flex items-center gap-2 pb-2 border-b border-border text-primary font-semibold text-sm">
+                    <ShieldCheck className="w-4 h-4" />
+                    Initial User Mapping (Optional)
                   </div>
-                  
                   <Tabs defaultValue="manual" className="w-full">
                     <TabsList className="grid w-full grid-cols-2 mb-4">
                       <TabsTrigger value="manual">Manual Entry</TabsTrigger>
                       <TabsTrigger value="bulk" disabled>Bulk Upload (After Save)</TabsTrigger>
                     </TabsList>
-                    
-                    <TabsContent value="manual" className="space-y-4 enterprise-section">
-                      <div className="space-y-2">
-                        <Label>User IDs (Comma separated)</Label>
-                        <Textarea 
+                    <TabsContent value="manual" className="space-y-3">
+                      <div className="space-y-1.5">
+                        <Label>User IDs (comma separated)</Label>
+                        <Textarea
                           value={manualUserIds}
                           onChange={(e) => setManualUserIds(e.target.value)}
-                          placeholder="e.g. USR001, USR002"
-                          className="h-24 bg-card"
+                          placeholder="e.g. USR001, USR002, 12345"
+                          className="h-20 resize-none"
                         />
                       </div>
-                      <div className="space-y-2 w-1/2">
+                      <div className="space-y-1.5 w-1/2">
                         <Label>Map to Region</Label>
-                        <select 
+                        <select
                           value={manualRegion}
                           onChange={(e) => setManualRegion(e.target.value)}
-                          className="w-full flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                          className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                         >
-                          {REGIONS.map(r => <option key={r} value={r}>{r}</option>)}
+                          {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
                         </select>
                       </div>
                     </TabsContent>
                   </Tabs>
-                </div>
+                </section>
               )}
-
             </div>
 
-            {/* Footer Actions */}
-            <div className="p-6 border-t border-border bg-muted/30 flex justify-end gap-3">
+            {/* Footer */}
+            <div className="shrink-0 px-6 py-4 border-t border-border bg-muted/30 flex justify-end gap-3">
               <Button variant="outline" onClick={onClose} disabled={createTag.isPending || updateTag.isPending}>
                 Cancel
               </Button>
-              <Button 
-                variant="secondary" 
+              <Button
+                variant="secondary"
                 onClick={() => handleSubmit(false)}
-                disabled={createTag.isPending || updateTag.isPending || !tagName || !tagIdentifier}
-                className="bg-slate-200 hover:bg-slate-300 text-slate-800"
+                disabled={createTag.isPending || updateTag.isPending || !tagName || !tagIdentifier || regionConfigs.length === 0}
               >
                 Save as Draft
               </Button>
-              <Button 
+              <Button
                 onClick={() => handleSubmit(true)}
-                disabled={createTag.isPending || updateTag.isPending || !tagName || !tagIdentifier}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/20"
+                disabled={createTag.isPending || updateTag.isPending || !tagName || !tagIdentifier || regionConfigs.length === 0}
+                className="bg-primary hover:bg-primary/90 text-primary-foreground"
               >
                 {isEditing ? "Submit Changes" : "Submit for Approval"}
               </Button>

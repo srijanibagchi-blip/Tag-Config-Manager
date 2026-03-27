@@ -2,6 +2,21 @@ import { Router, type IRouter } from "express";
 import { db, tagsTable, tagUsersTable, usersTable } from "@workspace/db";
 import { sql } from "drizzle-orm";
 
+const TASK_TYPES = [
+  "recovery", "club", "revisit", "loan", "swipe", "speaker",
+  "merchantKyc", "goldLoan", "replaceQr", "interestAccount",
+  "speakerReplacement", "diyOnboarding", "retentionRevisit", "speakerReturn",
+  "bharatswipeReturn", "bharatpeOneReturn", "documentCollection", "cpv", "beatVisit",
+];
+
+function makeTaskConfigs(overrides: Record<string, { visibility?: boolean; capping?: number }> = {}) {
+  return TASK_TYPES.map((taskType) => ({
+    taskType,
+    visibility: overrides[taskType]?.visibility ?? true,
+    capping: overrides[taskType]?.capping ?? 50,
+  }));
+}
+
 const router: IRouter = Router();
 
 router.post("/seed", async (_req, res) => {
@@ -37,8 +52,14 @@ router.post("/seed", async (_req, res) => {
         tagIdentifier: "HVM",
         description: "Merchants with high transaction value",
         regionConfigs: [
-          { region: "North", taskVisibility: true, taskCapping: 50 },
-          { region: "South", taskVisibility: true, taskCapping: 40 },
+          {
+            region: "North",
+            tasks: makeTaskConfigs({ recovery: { capping: 80 }, loan: { capping: 60 }, goldLoan: { capping: 40 }, swipe: { visibility: false, capping: 0 }, speaker: { visibility: false, capping: 0 } }),
+          },
+          {
+            region: "South",
+            tasks: makeTaskConfigs({ recovery: { capping: 70 }, loan: { capping: 50 }, goldLoan: { capping: 35 }, speakerReplacement: { visibility: false, capping: 0 } }),
+          },
         ],
         status: "APPROVED",
         usersCount: 0,
@@ -49,8 +70,14 @@ router.post("/seed", async (_req, res) => {
         tagIdentifier: "PREM_DEL",
         description: "Premium delivery service agents",
         regionConfigs: [
-          { region: "North", taskVisibility: true, taskCapping: 30 },
-          { region: "East", taskVisibility: false, taskCapping: 0 },
+          {
+            region: "North",
+            tasks: makeTaskConfigs({ beatVisit: { capping: 100 }, documentCollection: { capping: 80 }, cpv: { capping: 60 }, goldLoan: { visibility: false, capping: 0 }, bharatpeOneReturn: { visibility: false, capping: 0 } }),
+          },
+          {
+            region: "East",
+            tasks: makeTaskConfigs({ beatVisit: { capping: 90 }, documentCollection: { capping: 70 }, loan: { visibility: false, capping: 0 }, recovery: { visibility: false, capping: 0 } }),
+          },
         ],
         status: "PENDING_APPROVAL",
         usersCount: 0,
@@ -59,9 +86,12 @@ router.post("/seed", async (_req, res) => {
       {
         tagName: "New Recruit",
         tagIdentifier: "NEW_RCT",
-        description: "Newly onboarded field agents",
+        description: "Newly onboarded field agents — limited task access",
         regionConfigs: [
-          { region: "West", taskVisibility: true, taskCapping: 10 },
+          {
+            region: "West",
+            tasks: makeTaskConfigs({ revisit: { capping: 20 }, club: { capping: 15 }, merchantKyc: { capping: 10 }, goldLoan: { visibility: false, capping: 0 }, bharatswipeReturn: { visibility: false, capping: 0 }, speakerReplacement: { visibility: false, capping: 0 }, replaceQr: { visibility: false, capping: 0 } }),
+          },
         ],
         status: "DRAFT",
         usersCount: 0,
@@ -72,8 +102,14 @@ router.post("/seed", async (_req, res) => {
         tagIdentifier: "WKD_SPEC",
         description: "Agents available for weekend tasks",
         regionConfigs: [
-          { region: "Central", taskVisibility: true, taskCapping: 25 },
-          { region: "South", taskVisibility: true, taskCapping: 20 },
+          {
+            region: "Central",
+            tasks: makeTaskConfigs({ swipe: { capping: 30 }, speaker: { capping: 25 }, speakerReturn: { capping: 20 } }),
+          },
+          {
+            region: "South",
+            tasks: makeTaskConfigs({ swipe: { capping: 25 }, speaker: { capping: 20 }, speakerReturn: { capping: 15 } }),
+          },
         ],
         status: "REJECTED",
         rejectionComment: "Insufficient region coverage. Please add North region.",

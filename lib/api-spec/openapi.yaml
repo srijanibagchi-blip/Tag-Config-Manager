@@ -364,19 +364,32 @@ components:
       required:
         - success
 
+    TaskConfig:
+      type: object
+      properties:
+        taskType:
+          type: string
+        visibility:
+          type: boolean
+        capping:
+          type: integer
+      required:
+        - taskType
+        - visibility
+        - capping
+
     RegionConfig:
       type: object
       properties:
         region:
           type: string
-        taskVisibility:
-          type: boolean
-        taskCapping:
-          type: integer
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskConfig"
       required:
         - region
-        - taskVisibility
-        - taskCapping
+        - tasks
 
     Tag:
       type: object

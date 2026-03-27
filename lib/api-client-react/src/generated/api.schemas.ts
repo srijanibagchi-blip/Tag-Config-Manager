@@ -19,10 +19,15 @@ export interface SuccessResponse {
   message?: string;
 }
 
+export interface TaskConfig {
+  taskType: string;
+  visibility: boolean;
+  capping: number;
+}
+
 export interface RegionConfig {
   region: string;
-  taskVisibility: boolean;
-  taskCapping: number;
+  tasks: TaskConfig[];
 }
 
 export type TagStatus = (typeof TagStatus)[keyof typeof TagStatus];
