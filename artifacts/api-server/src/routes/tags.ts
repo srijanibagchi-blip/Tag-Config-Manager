@@ -72,10 +72,10 @@ router.get("/tags", async (req, res) => {
 });
 
 router.post("/tags", async (req, res) => {
-  const { tagName, tagIdentifier, description, regionConfigs, submitForApproval } = req.body;
+  const { tagName, tagIdentifier, description, defaultConfig, regionConfigs, submitForApproval } = req.body;
 
-  if (!tagName || !tagIdentifier || !regionConfigs || regionConfigs.length === 0) {
-    res.status(400).json({ error: "validation_error", message: "tagName, tagIdentifier, and at least one region config are required" });
+  if (!tagName || !tagIdentifier) {
+    res.status(400).json({ error: "validation_error", message: "tagName and tagIdentifier are required" });
     return;
   }
 
@@ -91,7 +91,8 @@ router.post("/tags", async (req, res) => {
     tagName,
     tagIdentifier,
     description,
-    regionConfigs: regionConfigs,
+    defaultConfig: defaultConfig || null,
+    regionConfigs: regionConfigs || [],
     status,
     usersCount: 0,
   }).returning();
@@ -111,7 +112,7 @@ router.get("/tags/:tagId", async (req, res) => {
 
 router.put("/tags/:tagId", async (req, res) => {
   const id = parseInt(req.params.tagId);
-  const { tagName, tagIdentifier, description, regionConfigs, submitForApproval } = req.body;
+  const { tagName, tagIdentifier, description, defaultConfig, regionConfigs, submitForApproval } = req.body;
 
   const [existing] = await db.select().from(tagsTable).where(eq(tagsTable.id, id)).limit(1);
   if (!existing) {
@@ -137,6 +138,7 @@ router.put("/tags/:tagId", async (req, res) => {
   if (tagName !== undefined) updates.tagName = tagName;
   if (tagIdentifier !== undefined) updates.tagIdentifier = tagIdentifier;
   if (description !== undefined) updates.description = description;
+  if (defaultConfig !== undefined) updates.defaultConfig = defaultConfig;
   if (regionConfigs !== undefined) updates.regionConfigs = regionConfigs;
 
   const [updated] = await db.update(tagsTable).set(updates).where(eq(tagsTable.id, id)).returning();
@@ -369,6 +371,7 @@ function formatTag(t: typeof tagsTable.$inferSelect) {
     tagName: t.tagName,
     tagIdentifier: t.tagIdentifier,
     description: t.description,
+    defaultConfig: t.defaultConfig,
     regionConfigs: t.regionConfigs,
     usersCount: t.usersCount,
     status: t.status,

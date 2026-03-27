@@ -51,6 +51,7 @@ router.post("/seed", async (_req, res) => {
         tagName: "High Value Merchant",
         tagIdentifier: "HVM",
         description: "Merchants with high transaction value",
+        defaultConfig: { tasks: makeTaskConfigs({ recovery: { capping: 60 }, loan: { capping: 50 }, goldLoan: { capping: 30 } }) },
         regionConfigs: [
           {
             region: "North",

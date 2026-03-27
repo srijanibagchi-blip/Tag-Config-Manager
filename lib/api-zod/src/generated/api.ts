@@ -35,6 +35,17 @@ export const ListTagsResponse = zod.object({
       tagName: zod.string(),
       tagIdentifier: zod.string(),
       description: zod.string().optional(),
+      defaultConfig: zod
+        .object({
+          tasks: zod.array(
+            zod.object({
+              taskType: zod.string(),
+              visibility: zod.boolean(),
+              capping: zod.number(),
+            }),
+          ),
+        })
+        .optional(),
       regionConfigs: zod.array(
         zod.object({
           region: zod.string(),
@@ -68,6 +79,17 @@ export const CreateTagBody = zod.object({
   tagName: zod.string(),
   tagIdentifier: zod.string(),
   description: zod.string().optional(),
+  defaultConfig: zod
+    .object({
+      tasks: zod.array(
+        zod.object({
+          taskType: zod.string(),
+          visibility: zod.boolean(),
+          capping: zod.number(),
+        }),
+      ),
+    })
+    .optional(),
   regionConfigs: zod.array(
     zod.object({
       region: zod.string(),
@@ -95,6 +117,17 @@ export const GetTagResponse = zod.object({
   tagName: zod.string(),
   tagIdentifier: zod.string(),
   description: zod.string().optional(),
+  defaultConfig: zod
+    .object({
+      tasks: zod.array(
+        zod.object({
+          taskType: zod.string(),
+          visibility: zod.boolean(),
+          capping: zod.number(),
+        }),
+      ),
+    })
+    .optional(),
   regionConfigs: zod.array(
     zod.object({
       region: zod.string(),
@@ -127,6 +160,17 @@ export const UpdateTagBody = zod.object({
   tagName: zod.string().optional(),
   tagIdentifier: zod.string().optional(),
   description: zod.string().optional(),
+  defaultConfig: zod
+    .object({
+      tasks: zod.array(
+        zod.object({
+          taskType: zod.string(),
+          visibility: zod.boolean(),
+          capping: zod.number(),
+        }),
+      ),
+    })
+    .optional(),
   regionConfigs: zod
     .array(
       zod.object({
@@ -149,6 +193,17 @@ export const UpdateTagResponse = zod.object({
   tagName: zod.string(),
   tagIdentifier: zod.string(),
   description: zod.string().optional(),
+  defaultConfig: zod
+    .object({
+      tasks: zod.array(
+        zod.object({
+          taskType: zod.string(),
+          visibility: zod.boolean(),
+          capping: zod.number(),
+        }),
+      ),
+    })
+    .optional(),
   regionConfigs: zod.array(
     zod.object({
       region: zod.string(),
@@ -194,6 +249,17 @@ export const ApproveTagResponse = zod.object({
   tagName: zod.string(),
   tagIdentifier: zod.string(),
   description: zod.string().optional(),
+  defaultConfig: zod
+    .object({
+      tasks: zod.array(
+        zod.object({
+          taskType: zod.string(),
+          visibility: zod.boolean(),
+          capping: zod.number(),
+        }),
+      ),
+    })
+    .optional(),
   regionConfigs: zod.array(
     zod.object({
       region: zod.string(),
@@ -231,6 +297,17 @@ export const RejectTagResponse = zod.object({
   tagName: zod.string(),
   tagIdentifier: zod.string(),
   description: zod.string().optional(),
+  defaultConfig: zod
+    .object({
+      tasks: zod.array(
+        zod.object({
+          taskType: zod.string(),
+          visibility: zod.boolean(),
+          capping: zod.number(),
+        }),
+      ),
+    })
+    .optional(),
   regionConfigs: zod.array(
     zod.object({
       region: zod.string(),
@@ -378,6 +455,17 @@ export const ListPendingApprovalsResponse = zod.object({
       tagName: zod.string(),
       tagIdentifier: zod.string(),
       description: zod.string().optional(),
+      defaultConfig: zod
+        .object({
+          tasks: zod.array(
+            zod.object({
+              taskType: zod.string(),
+              visibility: zod.boolean(),
+              capping: zod.number(),
+            }),
+          ),
+        })
+        .optional(),
       regionConfigs: zod.array(
         zod.object({
           region: zod.string(),

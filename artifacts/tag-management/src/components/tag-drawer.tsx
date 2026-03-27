@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { X, Plus, Trash2, ShieldCheck, Building2, ChevronDown, ChevronRight } from "lucide-react";
+import { X, Plus, Trash2, ShieldCheck, Building2, ChevronDown, ChevronRight, Globe } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,9 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { useTagsManager } from "@/hooks/use-tags-manager";
-import { CSVUploader } from "./csv-uploader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { Tag, RegionConfig, TaskConfig } from "@workspace/api-client-react";
+import type { Tag, RegionConfig, TaskConfig, DefaultConfig } from "@workspace/api-client-react";
 
 interface TagDrawerProps {
   isOpen: boolean;
@@ -50,6 +49,90 @@ function ensureTasksComplete(tasks: TaskConfig[] | undefined): TaskConfig[] {
   return TASK_TYPES.map((t) => existing.get(t.key) || { taskType: t.key, visibility: true, capping: 50 });
 }
 
+function TaskTable({
+  tasks,
+  onChange,
+}: {
+  tasks: TaskConfig[];
+  onChange: (updated: TaskConfig[]) => void;
+}) {
+  const handleChange = (taskType: string, field: "visibility" | "capping", value: boolean | number) => {
+    onChange(tasks.map((t) => (t.taskType === taskType ? { ...t, [field]: value } : t)));
+  };
+
+  const visibleCount = tasks.filter((t) => t.visibility).length;
+
+  return (
+    <div className="border border-border rounded-lg overflow-hidden">
+      {/* Table Header */}
+      <div className="grid grid-cols-12 gap-2 px-4 py-2 bg-muted/60 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+        <div className="col-span-5">Task</div>
+        <div className="col-span-4 text-center">Visibility</div>
+        <div className="col-span-3 text-center">Capping</div>
+      </div>
+
+      {/* Rows */}
+      <div className="divide-y divide-border/60 max-h-[380px] overflow-y-auto">
+        {tasks.map((task) => {
+          const taskMeta = TASK_TYPES.find((t) => t.key === task.taskType);
+          return (
+            <div
+              key={task.taskType}
+              className="grid grid-cols-12 gap-2 px-4 py-2.5 items-center hover:bg-muted/20 transition-colors"
+            >
+              <div className="col-span-5">
+                <span className="text-sm font-medium text-foreground">{taskMeta?.label || task.taskType}</span>
+                <span className="text-xs text-muted-foreground ml-1.5 font-mono opacity-70">{task.taskType}</span>
+              </div>
+              <div className="col-span-4 flex items-center justify-center gap-2">
+                <Switch
+                  checked={task.visibility}
+                  onCheckedChange={(checked) => handleChange(task.taskType, "visibility", checked)}
+                />
+                <span className={`text-xs font-semibold w-6 ${task.visibility ? "text-emerald-600" : "text-muted-foreground"}`}>
+                  {task.visibility ? "ON" : "OFF"}
+                </span>
+              </div>
+              <div className="col-span-3 flex justify-center">
+                <Input
+                  type="number"
+                  min="0"
+                  max="9999"
+                  value={task.capping}
+                  onChange={(e) => handleChange(task.taskType, "capping", parseInt(e.target.value) || 0)}
+                  disabled={!task.visibility}
+                  className="h-7 text-sm text-center w-20 focus-visible:ring-primary disabled:opacity-40"
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Footer quick actions */}
+      <div className="flex items-center justify-between px-4 py-2 bg-muted/30 border-t border-border/60">
+        <span className="text-xs text-muted-foreground">{visibleCount}/{tasks.length} tasks enabled</span>
+        <div className="flex gap-3">
+          <button
+            type="button"
+            className="text-xs text-primary hover:underline"
+            onClick={() => onChange(tasks.map((t) => ({ ...t, visibility: true })))}
+          >
+            Enable All
+          </button>
+          <button
+            type="button"
+            className="text-xs text-muted-foreground hover:underline"
+            onClick={() => onChange(tasks.map((t) => ({ ...t, visibility: false })))}
+          >
+            Disable All
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function RegionCard({
   config,
   index,
@@ -61,47 +144,28 @@ function RegionCard({
   onUpdate: (index: number, updated: RegionConfig) => void;
   onRemove: (index: number) => void;
 }) {
-  const [expanded, setExpanded] = useState(index === 0);
+  const [expanded, setExpanded] = useState(false);
   const tasks = ensureTasksComplete(config.tasks);
-
-  const handleTaskChange = (taskType: string, field: "visibility" | "capping", value: boolean | number) => {
-    const newTasks = tasks.map((t) =>
-      t.taskType === taskType ? { ...t, [field]: value } : t
-    );
-    onUpdate(index, { ...config, tasks: newTasks });
-  };
-
-  const handleRegionChange = (region: string) => {
-    onUpdate(index, { ...config, region });
-  };
-
   const visibleCount = tasks.filter((t) => t.visibility).length;
 
   return (
     <div className="border border-border rounded-lg bg-card shadow-sm overflow-hidden">
-      {/* Region Card Header */}
       <div
-        className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-muted/40 transition-colors select-none"
+        className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-muted/30 transition-colors select-none"
         onClick={() => setExpanded((v) => !v)}
       >
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            className="text-muted-foreground"
-            onClick={(e) => { e.stopPropagation(); setExpanded((v) => !v); }}
-          >
+          <span className="text-muted-foreground">
             {expanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-          </button>
+          </span>
           <select
             value={config.region}
-            onChange={(e) => { e.stopPropagation(); handleRegionChange(e.target.value); }}
+            onChange={(e) => { e.stopPropagation(); onUpdate(index, { ...config, region: e.target.value }); }}
             onClick={(e) => e.stopPropagation()}
             className="text-sm font-semibold bg-transparent border-none outline-none cursor-pointer text-foreground"
           >
             <option value="All Regions">All Regions</option>
-            {REGIONS.map((r) => (
-              <option key={r} value={r}>{r}</option>
-            ))}
+            {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
           <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
             {visibleCount}/{tasks.length} tasks visible
@@ -117,77 +181,12 @@ function RegionCard({
         </button>
       </div>
 
-      {/* Task Configuration Table */}
       {expanded && (
         <div className="border-t border-border">
-          {/* Table Header */}
-          <div className="grid grid-cols-12 gap-2 px-4 py-2 bg-muted/50 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            <div className="col-span-5">Task</div>
-            <div className="col-span-4 text-center">Visibility</div>
-            <div className="col-span-3 text-center">Capping</div>
-          </div>
-
-          {/* Task Rows */}
-          <div className="divide-y divide-border/60">
-            {tasks.map((task) => {
-              const taskMeta = TASK_TYPES.find((t) => t.key === task.taskType);
-              return (
-                <div
-                  key={task.taskType}
-                  className="grid grid-cols-12 gap-2 px-4 py-2.5 items-center hover:bg-muted/20 transition-colors"
-                >
-                  <div className="col-span-5">
-                    <span className="text-sm font-medium text-foreground">{taskMeta?.label || task.taskType}</span>
-                    <span className="text-xs text-muted-foreground ml-1.5 font-mono">{task.taskType}</span>
-                  </div>
-                  <div className="col-span-4 flex items-center justify-center gap-2">
-                    <Switch
-                      checked={task.visibility}
-                      onCheckedChange={(checked) => handleTaskChange(task.taskType, "visibility", checked)}
-                    />
-                    <span className={`text-xs font-semibold w-6 ${task.visibility ? "text-emerald-600" : "text-muted-foreground"}`}>
-                      {task.visibility ? "ON" : "OFF"}
-                    </span>
-                  </div>
-                  <div className="col-span-3 flex justify-center">
-                    <Input
-                      type="number"
-                      min="0"
-                      max="9999"
-                      value={task.capping}
-                      onChange={(e) => handleTaskChange(task.taskType, "capping", parseInt(e.target.value) || 0)}
-                      disabled={!task.visibility}
-                      className="h-7 text-sm text-center w-20 focus-visible:ring-primary disabled:opacity-40"
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Quick Actions */}
-          <div className="flex gap-3 px-4 py-2 bg-muted/30 border-t border-border/60">
-            <button
-              type="button"
-              className="text-xs text-primary hover:underline"
-              onClick={() => {
-                const newTasks = tasks.map((t) => ({ ...t, visibility: true }));
-                onUpdate(index, { ...config, tasks: newTasks });
-              }}
-            >
-              Enable All
-            </button>
-            <button
-              type="button"
-              className="text-xs text-muted-foreground hover:underline"
-              onClick={() => {
-                const newTasks = tasks.map((t) => ({ ...t, visibility: false }));
-                onUpdate(index, { ...config, tasks: newTasks });
-              }}
-            >
-              Disable All
-            </button>
-          </div>
+          <TaskTable
+            tasks={tasks}
+            onChange={(updated) => onUpdate(index, { ...config, tasks: updated })}
+          />
         </div>
       )}
     </div>
@@ -201,6 +200,8 @@ export function TagDrawer({ isOpen, onClose, tag }: TagDrawerProps) {
   const [tagName, setTagName] = useState("");
   const [tagIdentifier, setTagIdentifier] = useState("");
   const [description, setDescription] = useState("");
+  const [defaultConfig, setDefaultConfig] = useState<DefaultConfig>({ tasks: defaultTasks() });
+  const [defaultExpanded, setDefaultExpanded] = useState(true);
   const [regionConfigs, setRegionConfigs] = useState<RegionConfig[]>([]);
   const [manualUserIds, setManualUserIds] = useState("");
   const [manualRegion, setManualRegion] = useState(REGIONS[0]);
@@ -211,25 +212,26 @@ export function TagDrawer({ isOpen, onClose, tag }: TagDrawerProps) {
         setTagName(tag.tagName);
         setTagIdentifier(tag.tagIdentifier);
         setDescription(tag.description || "");
+        const dc = tag.defaultConfig as DefaultConfig | undefined;
+        setDefaultConfig({ tasks: ensureTasksComplete(dc?.tasks) });
         const configs = (tag.regionConfigs || []) as RegionConfig[];
         setRegionConfigs(configs.map((c) => ({ ...c, tasks: ensureTasksComplete(c.tasks) })));
       } else {
         setTagName("");
         setTagIdentifier("");
         setDescription("");
-        setRegionConfigs([{ region: "North", tasks: defaultTasks() }]);
+        setDefaultConfig({ tasks: defaultTasks() });
+        setDefaultExpanded(true);
+        setRegionConfigs([]);
         setManualUserIds("");
       }
     }
   }, [isOpen, tag]);
 
   const handleAddRegion = () => {
-    const available = REGIONS.find((r) => !regionConfigs.some((rc) => rc.region === r));
-    if (available) {
-      setRegionConfigs([...regionConfigs, { region: available, tasks: defaultTasks() }]);
-    } else {
-      setRegionConfigs([...regionConfigs, { region: "North", tasks: defaultTasks() }]);
-    }
+    const used = new Set(regionConfigs.map((rc) => rc.region));
+    const available = REGIONS.find((r) => !used.has(r)) || REGIONS[0];
+    setRegionConfigs([...regionConfigs, { region: available, tasks: ensureTasksComplete(defaultConfig.tasks) }]);
   };
 
   const handleUpdateRegion = (index: number, updated: RegionConfig) => {
@@ -243,8 +245,8 @@ export function TagDrawer({ isOpen, onClose, tag }: TagDrawerProps) {
   };
 
   const handleSubmit = async (submitForApproval: boolean) => {
-    if (!tagName || !tagIdentifier || regionConfigs.length === 0) return;
-    const payload = { tagName, tagIdentifier, description, regionConfigs, submitForApproval };
+    if (!tagName || !tagIdentifier) return;
+    const payload = { tagName, tagIdentifier, description, defaultConfig, regionConfigs, submitForApproval };
 
     if (isEditing) {
       updateTag.mutate({ tagId: tag.id, data: payload }, { onSuccess: onClose });
@@ -266,6 +268,9 @@ export function TagDrawer({ isOpen, onClose, tag }: TagDrawerProps) {
     }
   };
 
+  const isPending = createTag.isPending || updateTag.isPending;
+  const isDisabled = isPending || !tagName || !tagIdentifier;
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -282,7 +287,7 @@ export function TagDrawer({ isOpen, onClose, tag }: TagDrawerProps) {
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="fixed inset-y-0 right-0 w-full md:w-[720px] lg:w-[800px] bg-card z-50 flex flex-col border-l border-border shadow-2xl"
+            className="fixed inset-y-0 right-0 w-full md:w-[740px] lg:w-[820px] bg-card z-50 flex flex-col border-l border-border shadow-2xl"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-muted/30 shrink-0">
@@ -291,7 +296,7 @@ export function TagDrawer({ isOpen, onClose, tag }: TagDrawerProps) {
                   {isEditing ? "Edit Tag Configuration" : "Create New Tag"}
                 </h2>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Configure tag details, task visibility and capping per region
+                  Configure tag details, default task settings, and per-region overrides
                 </p>
               </div>
               <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full">
@@ -342,21 +347,66 @@ export function TagDrawer({ isOpen, onClose, tag }: TagDrawerProps) {
                 </div>
               </section>
 
-              {/* Region + Task Configurations */}
-              <section className="space-y-4">
+              {/* Default Configuration */}
+              <section className="space-y-3">
+                <div className="flex items-center justify-between pb-2 border-b border-border">
+                  <div className="flex items-center gap-2 text-primary font-semibold text-sm">
+                    <Globe className="w-4 h-4" />
+                    Default Configuration
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setDefaultExpanded((v) => !v)}
+                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    {defaultExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                    {defaultExpanded ? "Collapse" : "Expand"}
+                  </button>
+                </div>
+                <p className="text-xs text-muted-foreground -mt-1">
+                  Applies to all regions unless overridden by a region-specific configuration below.
+                </p>
+
+                {defaultExpanded && (
+                  <TaskTable
+                    tasks={ensureTasksComplete(defaultConfig.tasks)}
+                    onChange={(updated) => setDefaultConfig({ tasks: updated })}
+                  />
+                )}
+
+                {!defaultExpanded && (
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground px-3 py-2 bg-muted/40 rounded-lg border border-dashed border-border">
+                    <Globe className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {defaultConfig.tasks.filter((t) => t.visibility).length}/{defaultConfig.tasks.length} tasks enabled globally
+                    </span>
+                  </div>
+                )}
+              </section>
+
+              {/* Region-specific Overrides */}
+              <section className="space-y-3">
                 <div className="flex items-center justify-between pb-2 border-b border-border">
                   <div className="flex items-center gap-2 text-primary font-semibold text-sm">
                     <Building2 className="w-4 h-4" />
-                    Region &amp; Task Configuration
+                    Region-specific Overrides
+                    {regionConfigs.length > 0 && (
+                      <span className="text-xs font-normal text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                        {regionConfigs.length} region{regionConfigs.length !== 1 ? "s" : ""}
+                      </span>
+                    )}
                   </div>
                   <Button variant="outline" size="sm" onClick={handleAddRegion} className="h-8 text-xs">
                     <Plus className="w-3.5 h-3.5 mr-1" /> Add Region
                   </Button>
                 </div>
+                <p className="text-xs text-muted-foreground -mt-1">
+                  Optional. Override task visibility and capping for specific regions.
+                </p>
 
                 {regionConfigs.length === 0 && (
-                  <div className="text-center py-8 text-muted-foreground text-sm border border-dashed rounded-lg">
-                    No regions configured. Add at least one region.
+                  <div className="text-center py-6 text-muted-foreground text-sm border border-dashed border-border rounded-lg bg-muted/20">
+                    No region overrides configured. The default settings above will apply everywhere.
                   </div>
                 )}
 
@@ -373,7 +423,7 @@ export function TagDrawer({ isOpen, onClose, tag }: TagDrawerProps) {
                 </div>
               </section>
 
-              {/* User mapping (create flow only) */}
+              {/* User mapping (create only) */}
               {!isEditing && (
                 <section className="space-y-4">
                   <div className="flex items-center gap-2 pb-2 border-b border-border text-primary font-semibold text-sm">
@@ -413,19 +463,19 @@ export function TagDrawer({ isOpen, onClose, tag }: TagDrawerProps) {
 
             {/* Footer */}
             <div className="shrink-0 px-6 py-4 border-t border-border bg-muted/30 flex justify-end gap-3">
-              <Button variant="outline" onClick={onClose} disabled={createTag.isPending || updateTag.isPending}>
+              <Button variant="outline" onClick={onClose} disabled={isPending}>
                 Cancel
               </Button>
               <Button
                 variant="secondary"
                 onClick={() => handleSubmit(false)}
-                disabled={createTag.isPending || updateTag.isPending || !tagName || !tagIdentifier || regionConfigs.length === 0}
+                disabled={isDisabled}
               >
                 Save as Draft
               </Button>
               <Button
                 onClick={() => handleSubmit(true)}
-                disabled={createTag.isPending || updateTag.isPending || !tagName || !tagIdentifier || regionConfigs.length === 0}
+                disabled={isDisabled}
                 className="bg-primary hover:bg-primary/90 text-primary-foreground"
               >
                 {isEditing ? "Submit Changes" : "Submit for Approval"}

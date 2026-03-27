@@ -12,6 +12,7 @@ export * from "./bulkUploadRequest";
 export * from "./bulkUploadResponse";
 export * from "./bulkUploadRow";
 export * from "./createTagRequest";
+export * from "./defaultConfig";
 export * from "./errorResponse";
 export * from "./getTagUsersParams";
 export * from "./healthStatus";

@@ -30,6 +30,10 @@ export interface RegionConfig {
   tasks: TaskConfig[];
 }
 
+export interface DefaultConfig {
+  tasks: TaskConfig[];
+}
+
 export type TagStatus = (typeof TagStatus)[keyof typeof TagStatus];
 
 export const TagStatus = {
@@ -44,6 +48,7 @@ export interface Tag {
   tagName: string;
   tagIdentifier: string;
   description?: string;
+  defaultConfig?: DefaultConfig;
   regionConfigs: RegionConfig[];
   usersCount: number;
   status: TagStatus;
@@ -65,6 +70,7 @@ export interface CreateTagRequest {
   tagName: string;
   tagIdentifier: string;
   description?: string;
+  defaultConfig?: DefaultConfig;
   regionConfigs: RegionConfig[];
   submitForApproval?: boolean;
 }
@@ -73,6 +79,7 @@ export interface UpdateTagRequest {
   tagName?: string;
   tagIdentifier?: string;
   description?: string;
+  defaultConfig?: DefaultConfig;
   regionConfigs?: RegionConfig[];
   submitForApproval?: boolean;
 }

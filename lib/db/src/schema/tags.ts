@@ -7,6 +7,7 @@ export const tagsTable = pgTable("tags", {
   tagName: text("tag_name").notNull(),
   tagIdentifier: text("tag_identifier").notNull().unique(),
   description: text("description"),
+  defaultConfig: jsonb("default_config"),
   regionConfigs: jsonb("region_configs").notNull().default([]),
   usersCount: integer("users_count").notNull().default(0),
   status: text("status").notNull().default("DRAFT"),

@@ -391,6 +391,16 @@ components:
         - region
         - tasks
 
+    DefaultConfig:
+      type: object
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskConfig"
+      required:
+        - tasks
+
     Tag:
       type: object
       properties:
@@ -402,6 +412,8 @@ components:
           type: string
         description:
           type: string
+        defaultConfig:
+          $ref: "#/components/schemas/DefaultConfig"
         regionConfigs:
           type: array
           items:
@@ -459,6 +471,8 @@ components:
           type: string
         description:
           type: string
+        defaultConfig:
+          $ref: "#/components/schemas/DefaultConfig"
         regionConfigs:
           type: array
           items:
@@ -479,6 +493,8 @@ components:
           type: string
         description:
           type: string
+        defaultConfig:
+          $ref: "#/components/schemas/DefaultConfig"
         regionConfigs:
           type: array
           items:
