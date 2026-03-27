@@ -204,7 +204,6 @@ export function TagDrawer({ isOpen, onClose, tag }: TagDrawerProps) {
   const [defaultExpanded, setDefaultExpanded] = useState(true);
   const [regionConfigs, setRegionConfigs] = useState<RegionConfig[]>([]);
   const [manualUserIds, setManualUserIds] = useState("");
-  const [manualRegion, setManualRegion] = useState(REGIONS[0]);
 
   useEffect(() => {
     if (isOpen) {
@@ -258,7 +257,7 @@ export function TagDrawer({ isOpen, onClose, tag }: TagDrawerProps) {
             if (manualUserIds.trim()) {
               const userIds = manualUserIds.split(",").map((id) => id.trim()).filter(Boolean);
               if (userIds.length > 0) {
-                addUsers.mutate({ tagId: newTag.id, data: { userIds, region: manualRegion } });
+                addUsers.mutate({ tagId: newTag.id, data: { userIds, region: REGIONS[0] } });
               }
             }
             onClose();
@@ -444,16 +443,6 @@ export function TagDrawer({ isOpen, onClose, tag }: TagDrawerProps) {
                           placeholder="e.g. USR001, USR002, 12345"
                           className="h-20 resize-none"
                         />
-                      </div>
-                      <div className="space-y-1.5 w-1/2">
-                        <Label>Map to Region</Label>
-                        <select
-                          value={manualRegion}
-                          onChange={(e) => setManualRegion(e.target.value)}
-                          className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                        >
-                          {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
-                        </select>
                       </div>
                     </TabsContent>
                   </Tabs>
