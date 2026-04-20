@@ -41,12 +41,31 @@ const TASK_TYPES: { key: string; label: string }[] = [
 ];
 
 function defaultTasks(): TaskConfig[] {
-  return TASK_TYPES.map((t) => ({ taskType: t.key, visibility: true, capping: 50 }));
+  return TASK_TYPES.map((t) => ({ taskType: t.key, visibility: true, assignment: true, capping: 50 }));
 }
 
 function ensureTasksComplete(tasks: TaskConfig[] | undefined): TaskConfig[] {
   const existing = new Map((tasks || []).map((t) => [t.taskType, t]));
-  return TASK_TYPES.map((t) => existing.get(t.key) || { taskType: t.key, visibility: true, capping: 50 });
+  return TASK_TYPES.map((t) => existing.get(t.key) || { taskType: t.key, visibility: true, assignment: true, capping: 50 });
+}
+
+function ToggleCell({
+  checked,
+  onChange,
+  activeColor = "text-emerald-600",
+}: {
+  checked: boolean;
+  onChange: (val: boolean) => void;
+  activeColor?: string;
+}) {
+  return (
+    <div className="flex items-center justify-center gap-1.5">
+      <Switch checked={checked} onCheckedChange={onChange} />
+      <span className={`text-xs font-semibold w-7 ${checked ? activeColor : "text-muted-foreground"}`}>
+        {checked ? "ON" : "OFF"}
+      </span>
+    </div>
+  );
 }
 
 function TaskTable({
@@ -56,19 +75,24 @@ function TaskTable({
   tasks: TaskConfig[];
   onChange: (updated: TaskConfig[]) => void;
 }) {
-  const handleChange = (taskType: string, field: "visibility" | "capping", value: boolean | number) => {
+  const handleToggle = (taskType: string, field: "visibility" | "assignment", value: boolean) => {
     onChange(tasks.map((t) => (t.taskType === taskType ? { ...t, [field]: value } : t)));
+  };
+  const handleCapping = (taskType: string, value: number) => {
+    onChange(tasks.map((t) => (t.taskType === taskType ? { ...t, capping: value } : t)));
   };
 
   const visibleCount = tasks.filter((t) => t.visibility).length;
+  const assignedCount = tasks.filter((t) => t.assignment).length;
 
   return (
     <div className="border border-border rounded-lg overflow-hidden">
       {/* Table Header */}
       <div className="grid grid-cols-12 gap-2 px-4 py-2 bg-muted/60 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-        <div className="col-span-5">Task</div>
-        <div className="col-span-4 text-center">Visibility</div>
-        <div className="col-span-3 text-center">Capping</div>
+        <div className="col-span-4">Task</div>
+        <div className="col-span-3 text-center">Visibility</div>
+        <div className="col-span-3 text-center">Assignment</div>
+        <div className="col-span-2 text-center">Capping</div>
       </div>
 
       {/* Rows */}
@@ -80,28 +104,32 @@ function TaskTable({
               key={task.taskType}
               className="grid grid-cols-12 gap-2 px-4 py-2.5 items-center hover:bg-muted/20 transition-colors"
             >
-              <div className="col-span-5">
+              <div className="col-span-4">
                 <span className="text-sm font-medium text-foreground">{taskMeta?.label || task.taskType}</span>
-                <span className="text-xs text-muted-foreground ml-1.5 font-mono opacity-70">{task.taskType}</span>
               </div>
-              <div className="col-span-4 flex items-center justify-center gap-2">
-                <Switch
+              <div className="col-span-3">
+                <ToggleCell
                   checked={task.visibility}
-                  onCheckedChange={(checked) => handleChange(task.taskType, "visibility", checked)}
+                  onChange={(v) => handleToggle(task.taskType, "visibility", v)}
+                  activeColor="text-emerald-600"
                 />
-                <span className={`text-xs font-semibold w-6 ${task.visibility ? "text-emerald-600" : "text-muted-foreground"}`}>
-                  {task.visibility ? "ON" : "OFF"}
-                </span>
               </div>
-              <div className="col-span-3 flex justify-center">
+              <div className="col-span-3">
+                <ToggleCell
+                  checked={task.assignment ?? true}
+                  onChange={(v) => handleToggle(task.taskType, "assignment", v)}
+                  activeColor="text-blue-600"
+                />
+              </div>
+              <div className="col-span-2 flex justify-center">
                 <Input
                   type="number"
                   min="0"
                   max="9999"
                   value={task.capping}
-                  onChange={(e) => handleChange(task.taskType, "capping", parseInt(e.target.value) || 0)}
+                  onChange={(e) => handleCapping(task.taskType, parseInt(e.target.value) || 0)}
                   disabled={!task.visibility}
-                  className="h-7 text-sm text-center w-20 focus-visible:ring-primary disabled:opacity-40"
+                  className="h-7 text-sm text-center w-16 focus-visible:ring-primary disabled:opacity-40"
                 />
               </div>
             </div>
@@ -111,21 +139,39 @@ function TaskTable({
 
       {/* Footer quick actions */}
       <div className="flex items-center justify-between px-4 py-2 bg-muted/30 border-t border-border/60">
-        <span className="text-xs text-muted-foreground">{visibleCount}/{tasks.length} tasks enabled</span>
-        <div className="flex gap-3">
+        <span className="text-xs text-muted-foreground">
+          {visibleCount}/{tasks.length} visible · {assignedCount}/{tasks.length} assigned
+        </span>
+        <div className="flex gap-4">
+          <span className="text-xs text-muted-foreground font-medium">Visibility:</span>
           <button
             type="button"
-            className="text-xs text-primary hover:underline"
+            className="text-xs text-emerald-600 hover:underline"
             onClick={() => onChange(tasks.map((t) => ({ ...t, visibility: true })))}
           >
-            Enable All
+            All On
           </button>
           <button
             type="button"
             className="text-xs text-muted-foreground hover:underline"
             onClick={() => onChange(tasks.map((t) => ({ ...t, visibility: false })))}
           >
-            Disable All
+            All Off
+          </button>
+          <span className="text-xs text-muted-foreground font-medium ml-2">Assignment:</span>
+          <button
+            type="button"
+            className="text-xs text-blue-600 hover:underline"
+            onClick={() => onChange(tasks.map((t) => ({ ...t, assignment: true })))}
+          >
+            All On
+          </button>
+          <button
+            type="button"
+            className="text-xs text-muted-foreground hover:underline"
+            onClick={() => onChange(tasks.map((t) => ({ ...t, assignment: false })))}
+          >
+            All Off
           </button>
         </div>
       </div>

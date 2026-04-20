@@ -371,11 +371,14 @@ components:
           type: string
         visibility:
           type: boolean
+        assignment:
+          type: boolean
         capping:
           type: integer
       required:
         - taskType
         - visibility
+        - assignment
         - capping
 
     RegionConfig:

@@ -22,6 +22,7 @@ export interface SuccessResponse {
 export interface TaskConfig {
   taskType: string;
   visibility: boolean;
+  assignment: boolean;
   capping: number;
 }
 

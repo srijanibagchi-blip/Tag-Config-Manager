@@ -9,10 +9,11 @@ const TASK_TYPES = [
   "bharatswipeReturn", "bharatpeOneReturn", "documentCollection", "cpv", "beatVisit",
 ];
 
-function makeTaskConfigs(overrides: Record<string, { visibility?: boolean; capping?: number }> = {}) {
+function makeTaskConfigs(overrides: Record<string, { visibility?: boolean; assignment?: boolean; capping?: number }> = {}) {
   return TASK_TYPES.map((taskType) => ({
     taskType,
     visibility: overrides[taskType]?.visibility ?? true,
+    assignment: overrides[taskType]?.assignment ?? true,
     capping: overrides[taskType]?.capping ?? 50,
   }));
 }
